@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ディグダたたき 4-3-4</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ヘッダー / ステータスバー -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="stat-box">
+          <span class="stat-label" id="score-label">SCORE</span>
+          <span id="score" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">TIME</span>
+          <span id="time" class="stat-value">30</span>
+        </div>
+        <div class="stat-box combo-box">
+          <span class="stat-label">COMBO</span>
+          <span id="combo" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="currency-pill" title="ゲーム内コイン">
+          <span class="currency-icon">🪙</span>
+          <span id="coins">200</span>
+        </div>
+        <div class="currency-pill gem-pill" title="課金通貨（ダイヤ）">
+          <span class="currency-icon">💎</span>
+          <span id="gems">30</span>
+          <button id="open-billing-btn" class="plus-btn" aria-label="ダイヤを購入">+</button>
+        </div>
+        <button id="sound-toggle-btn" class="btn btn-icon" title="効果音 ON/OFF">🔊</button>
+      </div>
+    </header>
+
+    <!-- 対戦モード用 ライバルスコアバー -->
+    <div id="vs-bar" class="vs-bar hidden">
+      <div class="vs-player">
+        <span id="vs-p1-name">あなた</span>: <strong id="vs-p1-score">0</strong>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="vs-player">
+        <span id="vs-p2-name">CPU</span>: <strong id="vs-p2-score">0</strong>
+      </div>
+    </div>
+
+    <!-- プレイ中のアクティブバフ表示 -->
+    <div class="buff-bar" id="buff-bar">
+      <span class="buff-tag" id="active-skin-text">🎨 スキン: ノーマル</span>
+      <span class="buff-tag" id="active-buffs-text">追加ステータスなし</span>
+    </div>
+
+    <!-- フィーバーゲージ -->
+    <div class="fever-gauge-wrap" id="fever-gauge-wrap">
+      <div class="fever-gauge-label">
+        <span id="fever-status-text">⚡ FEVER ゲージ</span>
+        <span id="fever-percent">0%</span>
+      </div>
+      <div class="fever-gauge-track">
+        <div id="fever-gauge-fill" class="fever-gauge-fill"></div>
+      </div>
+    </div>
+
+    <!-- メインゲーム盤面 (上段4・中段3・下段4) -->
+    <main class="board-wrapper" id="board-wrapper">
+      <div id="fever-banner" class="fever-banner hidden">🔥 FEVER TIME! スコア2倍 🔥</div>
+      <div id="board" class="board" aria-label="ディグダたたき盤面">
+        <!-- 上段: 4穴 -->
+        <div class="hole-row row-4" data-row="top"></div>
+        <!-- 中段: 3穴 (千鳥配置) -->
+        <div class="hole-row row-3" data-row="middle"></div>
+        <!-- 下段: 4穴 -->
+        <div class="hole-row row-4" data-row="bottom"></div>
+      </div>
+
+      <!-- スタート / モード選択 / ブースト / リザルト オーバーレイ -->
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h1 id="overlay-title">ディグダたたき 4-3-4</h1>
+          <p id="overlay-desc">
+            1ディグダ 50点 / 2ディグダ 100点 / 3ディグダ 150点！
+          </p>
+
+          <!-- モード選択 -->
+          <div class="mode-tabs" role="tablist">
+            <button class="mode-tab active" data-mode="solo">👤 ソロ</button>
+            <button class="mode-tab" data-mode="cpu">🤖 CPU対戦</button>
+            <button class="mode-tab" data-mode="local2p">👥 2P対戦</button>
+          </div>
+
+          <!-- リザルト表示 -->
+          <div id="result-stats" class="result-stats hidden">
+            <div id="vs-result-banner" class="vs-result-banner hidden"></div>
+            <div>今回スコア: <strong id="final-score">0</strong></div>
+            <div>獲得コイン: <strong id="earned-coins">+0</strong></div>
+            <div>ハイスコア: <strong id="high-score">0</strong></div>
+          </div>
+
+          <!-- スキンボタン -->
+          <div class="skin-bar">
+            <span id="current-skin-label">🎨 ノーマルディグダ</span>
+            <button id="open-skin-btn" class="btn btn-skin">スキン変更・購入</button>
+          </div>
+
+          <!-- ツムツム風 開始前追加ステータス（ブースト） -->
+          <div class="boost-panel">
+            <div class="boost-panel-title">⚡ 開始前ブースト（タップでON/OFF）</div>
+            <div id="boost-grid" class="boost-grid"></div>
+            <div id="boost-cost-summary" class="boost-cost-summary">ブースト消費なし</div>
+          </div>
+
+          <div class="overlay-actions">
+            <button id="start-btn" class="btn btn-primary btn-lg">ゲームスタート</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2P対戦 交代画面オーバーレイ -->
+      <div id="turn-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2>👥 1P 終了！次は 2P の番</h2>
+          <p class="continue-score-line">
+            1P スコア: <strong id="turn-p1-score">0</strong> 点
+          </p>
+          <p>準備ができたら 2P スタートを押してください！</p>
+          <div class="overlay-actions">
+            <button id="start-p2-btn" class="btn btn-primary btn-lg">2P ゲームスタート</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- コンティニュー確認オーバーレイ -->
+      <div id="continue-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2>⏰ タイムアップ！</h2>
+          <p class="continue-score-line">
+            現在のスコア: <strong id="continue-current-score">0</strong> 点
+          </p>
+          <p>コンティニューして <strong>+15秒</strong> 延長しますか？</p>
+          <div class="overlay-actions">
+            <button id="continue-gem-btn" class="btn btn-gem btn-lg">
+              💎 15ダイヤでコンティニュー (+15秒)
+            </button>
+            <button id="continue-coin-btn" class="btn btn-primary">
+              🪙 150コインでコンティニュー (+15秒)
+            </button>
+            <button id="continue-buy-btn" class="btn btn-pay hidden">
+              💳 / PayPay でダイヤを購入して続行
+            </button>
+            <button id="finish-run-btn" class="btn btn-ghost">
+              終了してリザルトへ
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="footer">
+      <span>ハイスコア: <strong id="footer-highscore">0</strong></span>
+      <button id="reset-save-btn" class="btn-link">データ初期化</button>
+    </footer>
+  </div>
+
+  <!-- スキンショップモーダル（課金通貨💎で購入） -->
+  <div id="skin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="skin-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="skin-title">🎨 ディグダスキンショップ</h2>
+        <button class="close-btn" data-close="skin-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="billing-note">
+          ダイヤ（💎）で限定ディグダスキンを解放できます！
+        </p>
+        <div id="skin-list" class="item-list"></div>
+        <button id="skin-buy-gems-btn" class="btn btn-pay">💎 ダイヤを購入する（クレカ / PayPay）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 課金ストアモーダル (クレジットカード / PayPay 対応) -->
+  <div id="billing-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="billing-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="billing-title">💎 ダイヤ購入ストア</h2>
+        <button class="close-btn" data-close="billing-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="pay-method-box">
+          <div class="pay-method-label">お支払い方法を選択</div>
+          <div class="pay-method-tabs">
+            <button class="pay-tab active" data-method="card">💳 クレジットカード</button>
+            <button class="pay-tab" data-method="paypay">📱 PayPay</button>
+          </div>
+        </div>
+
+        <p id="billing-mode-note" class="billing-note"></p>
+        <div id="billing-list" class="item-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="payment.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
